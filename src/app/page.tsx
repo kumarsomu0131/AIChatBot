@@ -1,103 +1,87 @@
-import Image from "next/image";
+"use client"
 
-export default function Home() {
+import React, { useState } from "react";
+
+type Msg = { sender: "user" | "assistant"; text: string };
+
+const Home: React.FC = () => {
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [input, setInput] = useState<string>("");
+
+  const handleSend = async () => {
+    const trimmed = input.trim();
+    if (trimmed === "") return;
+
+    // add user's message immediately
+    setMessages((m) => [...m, { sender: "user", text: trimmed }]);
+    setInput("");
+
+    try {
+      const res = await fetch("/api/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: trimmed }),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "Request failed");
+        throw new Error(errText);
+      }
+
+      const data = await res.json();
+      const assistantText = data?.response ?? "No response";
+
+      setMessages((m) => [...m, { sender: "assistant", text: assistantText }]);
+    } catch (err) {
+      console.error("API error:", err);
+      setMessages((m) => [...m, { sender: "assistant", text: "Error: failed to get response" }]);
+    }
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <main className="flex flex-col min-h-screen bg-black text-gray-100">
+      {/* Conversation */}
+      <section className="flex-1 overflow-y-auto px-4 py-6">
+        <div className="max-w-3xl mx-auto space-y-6">
+          {messages.map((msg, i) => (
+            <div
+              key={i}
+              className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
+            >
+              <div
+                className={`px-5 py-3 rounded-2xl max-w-[80%] leading-relaxed shadow-sm ${
+                  msg.sender === "user"
+                    ? "bg-gray-800 text-gray-100"
+                    : "bg-gray-900 text-gray-300 border border-gray-700"
+                }`}
+              >
+                {msg.text}
+              </div>
+            </div>
+          ))}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      </section>
+
+      {/* Input */}
+      <section className="border-t border-gray-800 bg-black p-6">
+        <div className="max-w-3xl mx-auto w-full flex flex-col sm:flex-row items-center gap-4">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask SomuAI..."
+            className="flex-1 w-full h-24 sm:h-16 p-4 rounded-xl border border-gray-700 bg-gray-900 text-gray-100 placeholder-gray-500 resize-none focus:outline-none focus:ring-2 focus:ring-gray-600"
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+          <button
+            type="button"
+            onClick={handleSend}
+            className="w-full sm:w-auto px-6 py-3 rounded-xl font-medium text-white bg-gray-800 hover:bg-gray-700 transition shadow-lg"
+          >
+            Ask the AI →
+          </button>
+        </div>
+      </section>
+    </main>
   );
-}
+};
+
+export default Home;
